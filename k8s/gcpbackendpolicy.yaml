@@ -1,0 +1,12 @@
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: bff-admin
+  namespace: fiap-x
+spec:
+  default:
+    securityPolicy: bff-admin-armor
+  targetRef:
+    group: ""
+    kind: Service
+    name: bff-admin
