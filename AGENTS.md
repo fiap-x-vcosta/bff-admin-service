@@ -20,12 +20,12 @@ BFF do backoffice do sistema FIAP X (`bff-admin`). Org [`fiap-x-vcosta`](https:/
 | `src/Api` | Controllers `Business/`, PathBase `/bff-admin`, JWT, Problem Details |
 | `tests/UnitTests` | Unitários (gate Coverlet 80% line/branch) |
 | `tests/IntegrationTests` | HTTP health sob `/bff-admin` |
-| `terraform/` | Cloud Armor `bff-admin-armor` + SM `bff-admin-service-app-config` (quando existir) |
-| `k8s/` | Deployment/Service/`HTTPRoute`/`GCPBackendPolicy`/`HealthCheckPolicy` `bff-admin`; KSA `bff-admin-service` (quando existir) |
-| `Dockerfile` | BuildKit + secret `nuget_token` (quando existir) |
-| `docker-compose.yml` | API (profile `app`, porta 8089) (quando existir) |
-| `docs/requestly/` | Collection **sem** `environments` (quando existir) |
-| `.github/workflows/` | `ci-dotnet`; `ci-terraform` / `build-push` / `deploy` / `tf-*` quando existirem |
+| `terraform/` | Cloud Armor `bff-admin-armor` + SM `bff-admin-service-app-config` |
+| `k8s/` | Deployment/Service/`HTTPRoute`/`GCPBackendPolicy`/`HealthCheckPolicy` `bff-admin`; KSA `bff-admin-service` |
+| `Dockerfile` | BuildKit + secret `nuget_token` |
+| `docker-compose.yml` | API (profile `app`, porta 8089) |
+| `docs/requestly/` | Collection **sem** `environments` |
+| `.github/workflows/` | `ci-dotnet` + `ci-terraform`; `build-push`; `deploy` / `tf-*` manuais |
 | `nuget.config` | `building-blocks` → GitHub Packages (`%NUGET_AUTH_TOKEN%`) |
 
 Dependências apontam para dentro. Sem comentários narrativos em C#. Sem Cloud SQL, Pub/Sub ou Redis. Apply/destroy/deploy GCP só com confirmação humana. Smoke canônico via e2e.
@@ -35,6 +35,7 @@ Dependências apontam para dentro. Sem comentários narrativos em C#. Sem Cloud 
 - PathBase público `/bff-admin`; rotas de produto sem prefixo de nome de repo
 - Login com conta sem `role=admin` → **403**; demais rotas de produto exigem JWT + `role=admin`
 - Account id / KSA / imagem: `bff-admin-service`; Service k8s: `bff-admin`
+- Rate limit: Armor só `/bff-admin/auth/*`; produto via rate limiter ASP.NET (429 com CORS); local sem Armor
 - Sem smoke próprio — smoke via [`e2e`](https://github.com/fiap-x-vcosta/e2e)
 
 ## Comandos
@@ -53,4 +54,9 @@ dotnet test tests/UnitTests/UnitTests.csproj -c Release \
   /p:ThresholdType=line%2Cbranch \
   /p:ThresholdStat=minimum
 dotnet test tests/IntegrationTests/IntegrationTests.csproj -c Release
+
+cd terraform
+terraform fmt -check
+terraform init -backend=false
+terraform validate
 ```
