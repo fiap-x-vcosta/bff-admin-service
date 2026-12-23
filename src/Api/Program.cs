@@ -11,6 +11,8 @@ try
 {
     var builder = WebApplication.CreateBuilder(args);
 
+    TryLoadJwtPublicKey(builder);
+
     builder.Host.UseSerilog(DatadogLogging.Configure);
     builder.Services.AddApiServices(builder.Configuration);
     builder.Services.AddEndpointsApiExplorer();
@@ -34,6 +36,44 @@ catch (Exception ex) when (ex is not HostAbortedException)
 finally
 {
     await Log.CloseAndFlushAsync();
+}
+
+static void TryLoadJwtPublicKey(WebApplicationBuilder webApplicationBuilder)
+{
+    var configuredPath = webApplicationBuilder.Configuration["Jwt:Schemes:Usuario:PublicKeyPemFile"];
+    var candidates = new List<string>();
+    if (!string.IsNullOrWhiteSpace(configuredPath))
+    {
+        candidates.Add(configuredPath);
+    }
+
+    if (webApplicationBuilder.Environment.IsDevelopment())
+    {
+        candidates.Add(Path.GetFullPath(
+            Path.Combine(webApplicationBuilder.Environment.ContentRootPath, "..", "..", ".local", "jwt", "public.pem")));
+        candidates.Add(Path.GetFullPath(
+            Path.Combine(
+                webApplicationBuilder.Environment.ContentRootPath,
+                "..",
+                "..",
+                "..",
+                "autenticacao-service",
+                ".local",
+                "jwt",
+                "public.pem")));
+    }
+
+    var publicKeyPath = candidates.FirstOrDefault(File.Exists);
+    if (publicKeyPath is null)
+    {
+        return;
+    }
+
+    var publicPem = File.ReadAllText(publicKeyPath);
+    webApplicationBuilder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Jwt:Schemes:Usuario:PublicKeyPem"] = publicPem
+    });
 }
 
 public partial class Program;

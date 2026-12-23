@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using Application.Auth;
+using BuildingBlocks.Http.Auth;
 using BuildingBlocks.Http.ProblemDetails;
 using Domain.Exceptions;
 using Infrastructure.DependencyInjection;
@@ -10,9 +12,23 @@ public static class ServiceCollectionExtensions
     public static void AddApiServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddInfrastructure(configuration);
+        services.AddFrontCors(configuration);
+        services.AddFrontRateLimiting();
 
         services.AddMediatR(cfg =>
-            cfg.RegisterServicesFromAssembly(typeof(Application.AssemblyMarker).Assembly));
+            cfg.RegisterServicesFromAssembly(typeof(Application.UseCases.Auth.LoginAdminCommand).Assembly));
+
+        services.AddBuildingBlocksJwtAuthentication(configuration);
+
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(AdminPolicies.AdminJwt, policy =>
+            {
+                policy.AddAuthenticationSchemes(AuthSchemes.Usuario);
+                policy.RequireAuthenticatedUser();
+                policy.RequireRole(AdminRoles.Admin);
+            });
+        });
 
         services.AddBuildingBlocksProblemDetails(options =>
         {
@@ -21,6 +37,9 @@ public static class ServiceCollectionExtensions
             options.Map<BusinessRuleException>(StatusCodes.Status409Conflict, "Conflict");
             options.Map<ArgumentException>(StatusCodes.Status400BadRequest, "Bad Request");
             options.Map<UnauthorizedAccessException>(StatusCodes.Status401Unauthorized, "Unauthorized");
+            options.Map<DownstreamUnavailableException>(
+                StatusCodes.Status503ServiceUnavailable,
+                "Service Unavailable");
         });
 
         services.AddControllers(options =>
@@ -31,7 +50,5 @@ public static class ServiceCollectionExtensions
             {
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
             });
-
-        services.AddAuthorization();
     }
 }

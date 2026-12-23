@@ -1,0 +1,34 @@
+services:
+  api:
+    profiles:
+      - app
+    build:
+      context: .
+      secrets:
+        - nuget_token
+    ports:
+      - "8089:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?ASPNETCORE_ENVIRONMENT is required}
+      Jwt__DefaultScheme: Usuario
+      Jwt__Schemes__Usuario__Issuer: ${JWT_ISSUER:-autenticacao-service}
+      Jwt__Schemes__Usuario__Audience: ${JWT_AUDIENCE:-fiap-x}
+      Jwt__Schemes__Usuario__RequireHttpsMetadata: "false"
+      Jwt__Schemes__Usuario__PublicKeyPemFile: /jwt/public.pem
+      ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
+      Downstream__Autenticacao__BaseUrl: ${AUTH_BASE_URL:-http://host.docker.internal:8081}
+      Downstream__Assinatura__BaseUrl: ${ASSINATURA_BASE_URL:-http://host.docker.internal:8088}
+      DD_SERVICE: bff-admin-service
+      DD_ENV: local
+      DD_LOGS_INJECTION: "true"
+      DD_API_KEY: ${DD_API_KEY:-}
+      DD_SITE: ${DD_SITE:-datadoghq.com}
+      DD_AGENT_HOST: ${DD_AGENT_HOST:-127.0.0.1}
+    volumes:
+      - ${JWT_PUBLIC_PEM_HOST_PATH:-../autenticacao-service/.local/jwt/public.pem}:/jwt/public.pem:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+secrets:
+  nuget_token:
+    environment: NUGET_AUTH_TOKEN

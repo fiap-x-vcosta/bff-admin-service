@@ -1,0 +1,323 @@
+{
+  "meta": {
+    "version": "1.1.0",
+    "exportedAt": "2026-12-23T00:00:00.000Z",
+    "exportedUsing": "Requestly API Client"
+  },
+  "records": [
+    {
+      "id": "ba190001-0000-4000-8000-000000000001",
+      "name": "bff-admin-service",
+      "type": "collection",
+      "parentId": null,
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0",
+      "description": "BFF do backoffice PathBase /bff-admin. Variável: bffAdminBaseUrl. Sem environments nesta collection."
+    },
+    {
+      "id": "ba190001-0000-4000-8000-000000000010",
+      "name": "01-health",
+      "type": "collection",
+      "parentId": "ba190001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": { "auth": { "type": "inherit" } },
+      "rank": "a0",
+      "description": "Health check (sem auth)."
+    },
+    {
+      "id": "ba190001-0000-4000-8000-000000000011",
+      "name": "health",
+      "type": "api",
+      "parentId": "ba190001-0000-4000-8000-000000000010",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/health",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": { "contentType": "none" },
+          "contentType": "none"
+        },
+        "auth": { "type": "inherit" }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "ba190001-0000-4000-8000-000000000020",
+      "name": "02-auth",
+      "type": "collection",
+      "parentId": "ba190001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": { "auth": { "type": "inherit" } },
+      "rank": "a1",
+      "description": "Login admin. Conta sem role=admin responde 403."
+    },
+    {
+      "id": "ba190001-0000-4000-8000-000000000021",
+      "name": "POST login admin",
+      "type": "api",
+      "parentId": "ba190001-0000-4000-8000-000000000020",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/auth/login",
+          "method": "POST",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Content-Type",
+              "value": "application/json",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "json",
+            "json": "{\n  \"email\": \"admin@teste.com\",\n  \"senha\": \"SenhaForte1!\"\n}"
+          },
+          "contentType": "json"
+        },
+        "auth": { "type": "inherit" },
+        "scripts": {
+          "postResponse": "var j = rq.response.json(); if (j && j.token) { rq.environment.set(\"token\", j.token); }"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "ba190001-0000-4000-8000-000000000030",
+      "name": "03-usuarios",
+      "type": "collection",
+      "parentId": "ba190001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": { "auth": { "type": "inherit" } },
+      "rank": "a2",
+      "description": "Listagem com plano e atribuição. JWT admin em {{token}}."
+    },
+    {
+      "id": "ba190001-0000-4000-8000-000000000031",
+      "name": "GET usuarios",
+      "type": "api",
+      "parentId": "ba190001-0000-4000-8000-000000000030",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/usuarios?limit=20",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": { "contentType": "none" },
+          "contentType": "none"
+        },
+        "auth": { "type": "inherit" }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "ba190001-0000-4000-8000-000000000032",
+      "name": "PUT atribuir plano",
+      "type": "api",
+      "parentId": "ba190001-0000-4000-8000-000000000030",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/usuarios/{{userId}}/plano",
+          "method": "PUT",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Content-Type",
+              "value": "application/json",
+              "isEnabled": true,
+              "description": ""
+            },
+            {
+              "id": 2,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "json",
+            "json": "{\n  \"plano\": \"padrao\"\n}"
+          },
+          "contentType": "json"
+        },
+        "auth": { "type": "inherit" }
+      },
+      "rank": "a1"
+    },
+    {
+      "id": "ba190001-0000-4000-8000-000000000040",
+      "name": "04-planos",
+      "type": "collection",
+      "parentId": "ba190001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": { "auth": { "type": "inherit" } },
+      "rank": "a3",
+      "description": "CRUD de planos. DELETE só sem assinantes."
+    },
+    {
+      "id": "ba190001-0000-4000-8000-000000000041",
+      "name": "GET planos",
+      "type": "api",
+      "parentId": "ba190001-0000-4000-8000-000000000040",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/planos",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": { "contentType": "none" },
+          "contentType": "none"
+        },
+        "auth": { "type": "inherit" }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "ba190001-0000-4000-8000-000000000042",
+      "name": "POST plano",
+      "type": "api",
+      "parentId": "ba190001-0000-4000-8000-000000000040",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/planos",
+          "method": "POST",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Content-Type",
+              "value": "application/json",
+              "isEnabled": true,
+              "description": ""
+            },
+            {
+              "id": 2,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "json",
+            "json": "{\n  \"nome\": \"custom\",\n  \"maxUploadMbMes\": 100,\n  \"maxVideoMb\": 50,\n  \"maxZipsRetidosMb\": 200,\n  \"maxRetencaoDias\": 7,\n  \"classePrioridade\": 1\n}"
+          },
+          "contentType": "json"
+        },
+        "auth": { "type": "inherit" }
+      },
+      "rank": "a1"
+    },
+    {
+      "id": "ba190001-0000-4000-8000-000000000043",
+      "name": "PUT plano",
+      "type": "api",
+      "parentId": "ba190001-0000-4000-8000-000000000040",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/planos/custom",
+          "method": "PUT",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Content-Type",
+              "value": "application/json",
+              "isEnabled": true,
+              "description": ""
+            },
+            {
+              "id": 2,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "json",
+            "json": "{\n  \"maxUploadMbMes\": 120,\n  \"maxVideoMb\": 60,\n  \"maxZipsRetidosMb\": 220,\n  \"maxRetencaoDias\": 7,\n  \"classePrioridade\": 1\n}"
+          },
+          "contentType": "json"
+        },
+        "auth": { "type": "inherit" }
+      },
+      "rank": "a2"
+    },
+    {
+      "id": "ba190001-0000-4000-8000-000000000044",
+      "name": "DELETE plano",
+      "type": "api",
+      "parentId": "ba190001-0000-4000-8000-000000000040",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/planos/custom",
+          "method": "DELETE",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": { "contentType": "none" },
+          "contentType": "none"
+        },
+        "auth": { "type": "inherit" }
+      },
+      "rank": "a3"
+    }
+  ]
+}
