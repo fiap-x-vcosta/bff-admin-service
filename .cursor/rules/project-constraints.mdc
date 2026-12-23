@@ -1,0 +1,14 @@
+---
+description: Escopo do BFF do backoffice (bff-admin-service)
+alwaysApply: true
+---
+
+# Restrições do projeto (`bff-admin-service`)
+
+- Escopo: API HTTP pública do backoffice (`bff-admin`); agrega `autenticacao` e `assinatura` via HTTP interno ([ADR 009](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/009-backoffice-bff-dedicado.md)); Cloud Armor no TF deste repo.
+- **Sem** Cloud SQL, Pub/Sub, Redis, buckets de mídia ou smoke próprio — smoke via e2e.
+- Path público `/bff-admin` (HTTPRoute neste repo); Service k8s `bff-admin`; KSA/SA `bff-admin-service`.
+- Todas as rotas de produto exigem `role=admin`; login com conta sem `role=admin` responde **403**.
+- Consome reusables de [`fiap-x-vcosta/actions`](https://github.com/fiap-x-vcosta/actions).
+- README autocontido na org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta): sem referências a pastas fora do Git da org.
+- Proibida a string que combina o produto com “videos” em camel/kebab/snake. Preferir `fiap-x`, `processamento`, `midia`, `frames`, `bff-admin`.

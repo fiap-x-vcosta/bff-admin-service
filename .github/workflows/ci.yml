@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+  packages: read
+
+jobs:
+  dotnet:
+    uses: fiap-x-vcosta/actions/.github/workflows/ci-dotnet.yml@main
+    permissions:
+      contents: read
+      packages: read
+    with:
+      solution: bff-admin-service.sln
+      sonar_project_key: fiap-x-vcosta_bff-admin-service
+      enable_github_packages: true
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
