@@ -1,0 +1,14 @@
+---
+description: Layout Clean Architecture do bff-admin-service
+alwaysApply: true
+---
+
+# Layout (`bff-admin-service`)
+
+- Clean Architecture: `Domain` ← `Application` ← `Infrastructure` / `Api`.
+- Controllers em `src/Api/Controllers/Business/` (admin JWT / login aberto).
+- `UsePathBase("/bff-admin")`; rotas de produto sem prefixo de nome de repo.
+- Namespace interno, se houver: **`SystemApi`**, não `System` (BFF em geral não expõe SystemApi público).
+- Testes em `tests/UnitTests` e `tests/IntegrationTests`.
+- Dependências de pacote com **versão exata** (sem `^` / `~`).
+- Sem comentários narrativos em C#.
