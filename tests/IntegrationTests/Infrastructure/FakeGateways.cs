@@ -42,14 +42,14 @@ public sealed class FakeAssinaturaGateway : IAssinaturaGateway
     public ProxyResult AtribuirResult { get; set; } =
         new(200, "application/json", """{"plano":"padrao"}"""u8.ToArray());
 
-    public Task<string?> ObterPlanoAsync(Guid userId, CancellationToken cancellationToken)
+    public Task<PlanoVigente?> ObterPlanoAsync(Guid userId, CancellationToken cancellationToken)
     {
         if (FailLimites)
         {
             throw new Domain.Exceptions.DownstreamUnavailableException("limites fora");
         }
 
-        return Task.FromResult(Plano);
+        return Task.FromResult(Plano is null ? null : new PlanoVigente(Plano, 2048));
     }
 
     public Task<ProxyResult> ListarPlanosAsync(CancellationToken cancellationToken) =>
@@ -69,4 +69,10 @@ public sealed class FakeAssinaturaGateway : IAssinaturaGateway
 
     public Task<ProxyResult> AtribuirPlanoAsync(Guid userId, string jsonBody, CancellationToken cancellationToken) =>
         Task.FromResult(AtribuirResult);
+}
+
+public sealed class FakeUploadGateway : IUploadGateway
+{
+    public Task<long> ObterBytesEnviadosNoMesAsync(Guid userId, CancellationToken cancellationToken) =>
+        Task.FromResult(1048576L);
 }

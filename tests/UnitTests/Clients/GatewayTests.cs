@@ -142,14 +142,16 @@ public sealed class GatewayTests
     {
         var handler = new StubHandler((_, _) => new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent("""{"plano":"minimo"}""", Encoding.UTF8, "application/json")
+            Content = new StringContent("""{"plano":"minimo","maxUploadMbMes":2048}""", Encoding.UTF8, "application/json")
         });
         using var http = CreateClient(handler, "http://assinatura/");
         var sut = new AssinaturaGateway(http, Config());
 
         var plano = await sut.ObterPlanoAsync(Guid.NewGuid(), CancellationToken.None);
 
-        Assert.Equal("minimo", plano);
+        Assert.NotNull(plano);
+        Assert.Equal("minimo", plano.Nome);
+        Assert.Equal(2048, plano.MaxUploadMbMes);
     }
 
     [Fact]
@@ -214,6 +216,70 @@ public sealed class GatewayTests
 
         await Assert.ThrowsAsync<DownstreamUnavailableException>(() =>
             sut.ListarPlanosAsync(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AssinaturaGateway_ObterPlano_SemVolume_MantemPlano()
+    {
+        // Arrange
+        var handler = new StubHandler((_, _) => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("""{"plano":"minimo"}""", Encoding.UTF8, "application/json")
+        });
+        using var http = CreateClient(handler, "http://assinatura/");
+        var sut = new AssinaturaGateway(http, Config());
+
+        // Act
+        var plano = await sut.ObterPlanoAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Assert
+        Assert.NotNull(plano);
+        Assert.Null(plano.MaxUploadMbMes);
+    }
+
+    [Fact]
+    public async Task UploadGateway_ObterBytes_LeOMesCorrente()
+    {
+        // Arrange
+        var userId = Guid.NewGuid();
+        var handler = new StubHandler((_, _) => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(
+                """{"meses":[{"mes":"2026-02","bytesEnviados":5368709120}]}""",
+                Encoding.UTF8,
+                "application/json")
+        });
+        using var http = CreateClient(handler, "http://upload/");
+        var sut = new UploadGateway(http, Config());
+
+        // Act
+        var bytes = await sut.ObterBytesEnviadosNoMesAsync(userId, CancellationToken.None);
+
+        // Assert
+        Assert.Equal(5368709120, bytes);
+        Assert.Equal($"/system/upload/usuarios/{userId:D}/uso?meses=1", Assert.Single(handler.Paths));
+        Assert.Equal("k", Assert.Single(handler.ServiceKeys));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError, "{}")]
+    [InlineData(HttpStatusCode.OK, "{}")]
+    [InlineData(HttpStatusCode.OK, """{"meses":[]}""")]
+    [InlineData(HttpStatusCode.OK, "nao-json")]
+    public async Task UploadGateway_RespostaInutilizavel_LancaIndisponivel(HttpStatusCode statusCode, string body)
+    {
+        // Arrange
+        var handler = new StubHandler((_, _) => new HttpResponseMessage(statusCode)
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json")
+        });
+        using var http = CreateClient(handler, "http://upload/");
+        var sut = new UploadGateway(http, new ConfigurationBuilder().Build());
+
+        // Act / Assert
+        await Assert.ThrowsAsync<DownstreamUnavailableException>(() =>
+            sut.ObterBytesEnviadosNoMesAsync(Guid.NewGuid(), CancellationToken.None));
+        Assert.Empty(handler.ServiceKeys);
     }
 
     private static IConfiguration Config() =>

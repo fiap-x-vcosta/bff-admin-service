@@ -16,7 +16,7 @@ public sealed class ListarUsuariosQueryHandlerTests
         autenticacao.Setup(a => a.ListarUsuariosAsync(20, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AutenticacaoListOutcome(error, null));
 
-        var result = await new ListarUsuariosQueryHandler(autenticacao.Object, Mock.Of<IAssinaturaGateway>())
+        var result = await new ListarUsuariosQueryHandler(autenticacao.Object, Mock.Of<IAssinaturaGateway>(), Mock.Of<IUploadGateway>())
             .Handle(new ListarUsuariosQuery(20, null, null), CancellationToken.None);
 
         Assert.Same(error, result.Error);
@@ -24,7 +24,7 @@ public sealed class ListarUsuariosQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_EnrichesPlano_AndNullWhenLimitesFail()
+    public async Task Handle_EnriquecePlanoEUso_FalhaDeUmNaoAfetaOOutro()
     {
         var userOk = Guid.NewGuid();
         var userFail = Guid.NewGuid();
@@ -45,11 +45,17 @@ public sealed class ListarUsuariosQueryHandlerTests
 
         var assinatura = new Mock<IAssinaturaGateway>();
         assinatura.Setup(s => s.ObterPlanoAsync(userOk, It.IsAny<CancellationToken>()))
-            .ReturnsAsync("padrao");
+            .ReturnsAsync(new PlanoVigente("padrao", 20480));
         assinatura.Setup(s => s.ObterPlanoAsync(userFail, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new DownstreamUnavailableException("fora"));
 
-        var result = await new ListarUsuariosQueryHandler(autenticacao.Object, assinatura.Object)
+        var upload = new Mock<IUploadGateway>();
+        upload.Setup(u => u.ObterBytesEnviadosNoMesAsync(userOk, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new DownstreamUnavailableException("fora"));
+        upload.Setup(u => u.ObterBytesEnviadosNoMesAsync(userFail, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(42);
+
+        var result = await new ListarUsuariosQueryHandler(autenticacao.Object, assinatura.Object, upload.Object)
             .Handle(new ListarUsuariosQuery(20, "c", "ana"), CancellationToken.None);
 
         Assert.Null(result.Error);
@@ -57,8 +63,12 @@ public sealed class ListarUsuariosQueryHandlerTests
         Assert.Equal("a@teste.com", result.Page.Items[0].Email);
         Assert.Equal("user", result.Page.Items[0].Role);
         Assert.Equal("padrao", result.Page.Items[0].Plano);
+        Assert.Equal(20480, result.Page.Items[0].MaxUploadMbMes);
+        Assert.Null(result.Page.Items[0].BytesEnviadosMes);
         Assert.Equal(userFail, result.Page.Items[1].UserId);
         Assert.Null(result.Page.Items[1].Plano);
+        Assert.Null(result.Page.Items[1].MaxUploadMbMes);
+        Assert.Equal(42, result.Page.Items[1].BytesEnviadosMes);
         Assert.Equal("next", result.Page.NextCursor);
         Assert.Equal("prev", result.Page.PrevCursor);
         Assert.Equal(2, result.Page.TotalCount);
@@ -75,7 +85,7 @@ public sealed class ListarUsuariosQueryHandlerTests
             .ReturnsAsync(new AutenticacaoListOutcome(null, null));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new ListarUsuariosQueryHandler(autenticacao.Object, Mock.Of<IAssinaturaGateway>())
+            new ListarUsuariosQueryHandler(autenticacao.Object, Mock.Of<IAssinaturaGateway>(), Mock.Of<IUploadGateway>())
                 .Handle(new ListarUsuariosQuery(20, null, null), CancellationToken.None));
     }
 
@@ -101,7 +111,7 @@ public sealed class ListarUsuariosQueryHandlerTests
             .ThrowsAsync(new OperationCanceledException(cts.Token));
 
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
-            new ListarUsuariosQueryHandler(autenticacao.Object, assinatura.Object)
+            new ListarUsuariosQueryHandler(autenticacao.Object, assinatura.Object, Mock.Of<IUploadGateway>())
                 .Handle(new ListarUsuariosQuery(20, null, null), cts.Token));
     }
 }

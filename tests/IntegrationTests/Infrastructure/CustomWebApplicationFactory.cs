@@ -24,6 +24,7 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("ServiceAuth__Key", "integration-service-auth-key");
         Environment.SetEnvironmentVariable("Downstream__Autenticacao__BaseUrl", "http://localhost:8081");
         Environment.SetEnvironmentVariable("Downstream__Assinatura__BaseUrl", "http://localhost:8088");
+        Environment.SetEnvironmentVariable("Downstream__Upload__BaseUrl", "http://localhost:8082");
         Environment.SetEnvironmentVariable("Cors__AllowedOrigins__0", "https://admin.vcosta-fiap.online");
     }
 
@@ -34,8 +35,10 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<IAutenticacaoGateway>();
             services.RemoveAll<IAssinaturaGateway>();
+            services.RemoveAll<IUploadGateway>();
             services.AddSingleton<IAutenticacaoGateway>(Autenticacao);
             services.AddSingleton<IAssinaturaGateway>(Assinatura);
+            services.AddSingleton<IUploadGateway>(new FakeUploadGateway());
         });
     }
 }
