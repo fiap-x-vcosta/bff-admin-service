@@ -103,7 +103,7 @@
       "deleted": false,
       "data": { "auth": { "type": "inherit" } },
       "rank": "a2",
-      "description": "Listagem com plano e atribuição. JWT admin em {{token}}."
+      "description": "Listagem com plano, volume contratado e uso do mês, e atribuição. JWT admin em {{token}}."
     },
     {
       "id": "ba190001-0000-4000-8000-000000000031",

@@ -10,7 +10,8 @@ public sealed record ListarUsuariosQuery(int Limit, string? Cursor, string? Emai
 
 public sealed class ListarUsuariosQueryHandler(
     IAutenticacaoGateway autenticacao,
-    IAssinaturaGateway assinatura) : IRequestHandler<ListarUsuariosQuery, ListarUsuariosOutcome>
+    IAssinaturaGateway assinatura,
+    IUploadGateway upload) : IRequestHandler<ListarUsuariosQuery, ListarUsuariosOutcome>
 {
     public async Task<ListarUsuariosOutcome> Handle(
         ListarUsuariosQuery request,
@@ -47,19 +48,33 @@ public sealed class ListarUsuariosQueryHandler(
         AutenticacaoUsuarioItem item,
         CancellationToken cancellationToken)
     {
-        string? plano = null;
+        var planoTask = OuNuloSeIndisponivelAsync(() => assinatura.ObterPlanoAsync(item.UserId, cancellationToken));
+        var bytesTask = OuNuloSeIndisponivelAsync(() => ObterBytesAsync(item.UserId, cancellationToken));
+        await Task.WhenAll(planoTask, bytesTask);
+
+        var plano = await planoTask;
+        return new UsuarioListItemDto(
+            item.UserId,
+            item.Email,
+            item.Role,
+            item.CriadoEm,
+            plano?.Nome,
+            plano?.MaxUploadMbMes,
+            await bytesTask);
+    }
+
+    private async Task<long?> ObterBytesAsync(Guid userId, CancellationToken cancellationToken) =>
+        await upload.ObterBytesEnviadosNoMesAsync(userId, cancellationToken);
+
+    private static async Task<T?> OuNuloSeIndisponivelAsync<T>(Func<Task<T?>> consulta)
+    {
         try
         {
-            plano = await assinatura.ObterPlanoAsync(item.UserId, cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
+            return await consulta();
         }
         catch (DownstreamUnavailableException)
         {
+            return default;
         }
-
-        return new UsuarioListItemDto(item.UserId, item.Email, item.Role, item.CriadoEm, plano);
     }
 }

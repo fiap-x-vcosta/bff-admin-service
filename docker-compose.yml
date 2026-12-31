@@ -18,6 +18,7 @@ services:
       ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
       Downstream__Autenticacao__BaseUrl: ${AUTH_BASE_URL:-http://host.docker.internal:8081}
       Downstream__Assinatura__BaseUrl: ${ASSINATURA_BASE_URL:-http://host.docker.internal:8088}
+      Downstream__Upload__BaseUrl: ${UPLOAD_BASE_URL:-http://host.docker.internal:8082}
       DD_SERVICE: bff-admin-service
       DD_ENV: local
       DD_LOGS_INJECTION: "true"

@@ -12,7 +12,7 @@ namespace Infrastructure.Clients;
 
 public sealed class AssinaturaGateway(HttpClient http, IConfiguration configuration) : IAssinaturaGateway
 {
-    public async Task<string?> ObterPlanoAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<PlanoVigente?> ObterPlanoAsync(Guid userId, CancellationToken cancellationToken)
     {
         try
         {
@@ -36,12 +36,15 @@ public sealed class AssinaturaGateway(HttpClient http, IConfiguration configurat
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             using var document = JsonDocument.Parse(body);
             if (!document.RootElement.TryGetProperty("plano", out var planoEl)
-                || planoEl.ValueKind != JsonValueKind.String)
+                || planoEl.GetString() is not { } nome)
             {
                 return null;
             }
 
-            return planoEl.GetString();
+            int? maxUploadMbMes = document.RootElement.TryGetProperty("maxUploadMbMes", out var volumeEl)
+                ? volumeEl.GetInt32()
+                : null;
+            return new PlanoVigente(nome, maxUploadMbMes);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -4,7 +4,7 @@ namespace Application.Abstractions.Clients;
 
 public interface IAssinaturaGateway
 {
-    Task<string?> ObterPlanoAsync(Guid userId, CancellationToken cancellationToken);
+    Task<PlanoVigente?> ObterPlanoAsync(Guid userId, CancellationToken cancellationToken);
 
     Task<ProxyResult> ListarPlanosAsync(CancellationToken cancellationToken);
 

@@ -19,6 +19,7 @@ public sealed class OptionsTests
         Assert.Equal(string.Empty, options.Autenticacao.BaseUrl);
         Assert.Equal(5, options.Autenticacao.TimeoutSeconds);
         Assert.Equal(5, options.Assinatura.TimeoutSeconds);
+        Assert.Equal(5, options.Upload.TimeoutSeconds);
         Assert.Equal("Downstream", DownstreamOptions.SectionName);
     }
 

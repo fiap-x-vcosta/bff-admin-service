@@ -13,7 +13,11 @@ public sealed record UsuarioListItemDto(
     string Email,
     string Role,
     DateTime CriadoEm,
-    string? Plano);
+    string? Plano,
+    int? MaxUploadMbMes,
+    long? BytesEnviadosMes);
+
+public sealed record PlanoVigente(string Nome, int? MaxUploadMbMes);
 
 public sealed record AutenticacaoUsuarioPage(
     IReadOnlyList<AutenticacaoUsuarioItem> Items,

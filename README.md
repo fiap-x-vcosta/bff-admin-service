@@ -6,9 +6,9 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs) (RNF04, RF25�
 
 ## Escopo
 
-- API HTTP pública do backoffice; agrega `autenticacao` e `assinatura` via HTTP interno
+- API HTTP pública do backoffice; agrega `autenticacao`, `assinatura` e `upload` via HTTP interno
 - Todas as rotas de produto exigem `role=admin`; login com conta sem `role=admin` responde **403**
-- Listagem de usuários devolve o **plano** vigente; falha parcial de limites → `plano: null`
+- Listagem de usuários devolve o **plano** vigente, o volume mensal contratado (`maxUploadMbMes`) e o uso do mês corrente em UTC (`bytesEnviadosMes`); se `assinatura` falhar, `plano` e `maxUploadMbMes` vêm `null`; se `upload` falhar, só `bytesEnviadosMes` vem `null`
 - Rate limit na borda: **Cloud Armor** global + `GCPBackendPolicy` no Service `bff-admin` (exigido pelo Gateway `gke-l7-global-external-managed`); **não** há rate limit Armor no compose local
 - **Sem** Cloud SQL, Pub/Sub, Redis ou buckets de mídia
 - Smoke GCP via [`e2e`](https://github.com/fiap-x-vcosta/e2e) (`demo-up` / `demo-down`)
@@ -22,7 +22,7 @@ A API usa `UsePathBase("/bff-admin")`.
 |--------|--------------|--------|
 | GET | `/bff-admin/health` | Liveness, anônimo |
 | POST | `/bff-admin/auth/login` | Proxy → `autenticacao`; credencial inválida repassa o status; `role≠admin` → **403** sem token |
-| GET | `/bff-admin/usuarios?limit&cursor&email` | JWT + `role=admin`; lista `autenticacao` + plano via `GET /system/assinatura/limites/{userId}` |
+| GET | `/bff-admin/usuarios?limit&cursor&email` | JWT + `role=admin`; lista `autenticacao` + plano via `GET /system/assinatura/limites/{userId}` + uso via `GET /system/upload/usuarios/{userId}/uso` |
 | PUT | `/bff-admin/usuarios/{userId}/plano` | JWT + `role=admin`; body `{ "plano": "padrao" }` |
 | GET | `/bff-admin/planos` | JWT + `role=admin` |
 | GET | `/bff-admin/planos/{nome}` | JWT + `role=admin` |
@@ -51,7 +51,7 @@ State: `gs://fiap-x-vcosta-tfstate/bff-admin-service`. SA de runtime via remote 
 | Recurso | Papel |
 |---------|--------|
 | Cloud Armor global `bff-admin-armor` | Rate limit na borda (LB global do Gateway) |
-| Secret Manager `bff-admin-service-app-config` | Downstream BaseUrls de `autenticacao` e `assinatura` |
+| Secret Manager `bff-admin-service-app-config` | Downstream BaseUrls de `autenticacao`, `assinatura` e `upload` |
 
 Apply/destroy **manuais** (`workflow_dispatch`). Sem Cloud SQL, Redis ou Pub/Sub.
 
@@ -70,7 +70,7 @@ Clean Architecture: `Domain` ← `Application` ← `Infrastructure` / `Api`. Con
 
 ## Local
 
-Pré-requisito: `autenticacao` em `:8081` (seed admin) e `assinatura` em `:8088`.
+Pré-requisito: `autenticacao` em `:8081` (seed admin), `assinatura` em `:8088` e `upload` em `:8082`.
 
 ```bash
 cp .env.example .env

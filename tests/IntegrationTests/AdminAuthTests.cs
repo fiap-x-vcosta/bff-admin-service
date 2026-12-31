@@ -82,7 +82,10 @@ public sealed class AdminAuthTests(CustomWebApplicationFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("padrao", document.RootElement.GetProperty("items")[0].GetProperty("plano").GetString());
+        var item = document.RootElement.GetProperty("items")[0];
+        Assert.Equal("padrao", item.GetProperty("plano").GetString());
+        Assert.Equal(2048, item.GetProperty("maxUploadMbMes").GetInt32());
+        Assert.Equal(1048576, item.GetProperty("bytesEnviadosMes").GetInt64());
     }
 
     [Fact]

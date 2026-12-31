@@ -26,6 +26,10 @@ public static class ServiceCollectionExtensions
             services,
             configuration,
             static o => o.Assinatura);
+        AddGatewayHttpClient<IUploadGateway, UploadGateway>(
+            services,
+            configuration,
+            static o => o.Upload);
 
         return services;
     }
